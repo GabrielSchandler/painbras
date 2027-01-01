@@ -103,17 +103,18 @@ html=f'''<!doctype html>
     <img class="filme__base" src="assets/filme/capa-pc.webp" width="1600" height="900" alt="Painel elétrico da Pain Bras em 3D, com as luzes verdes acesas" fetchpriority="high">
     <canvas aria-hidden="true"></canvas>
     <div class="filme__veu" aria-hidden="true"></div>
-    <div class="fala1" data-de="-1" data-ate=".13">
-      <h1>Montamos e reformamos painéis elétricos.</h1>
-      <p>Para bomba de água, máquina, incêndio e irrigação.</p>
+    <svg class="linha" aria-hidden="true"><path/><circle class="linha__a" r="26"/><circle class="linha__p" r="5"/></svg>
+    <div class="fala">
+      <div class="fala__t">
+        <div class="txt on" data-f="inicio"><h1>Montamos e reformamos painéis elétricos.</h1><p>Para bomba de água, máquina, incêndio e irrigação.</p></div>
+        <div class="txt" data-f="ordem" aria-hidden="true"><b>Tudo no lugar certo.</b></div>
+        <div class="txt" data-f="disj" aria-hidden="true"><b>Disjuntor</b><p>Desliga a energia quando há um problema.</p></div>
+        <div class="txt" data-f="cont" aria-hidden="true"><b>Contator</b><p>Liga e desliga cada bomba.</p></div>
+        <div class="txt" data-f="rele" aria-hidden="true"><b>Relé de proteção</b><p>Evita que o motor queime.</p></div>
+      </div>
       <div class="bts">{zap("<span class=so-pc>Falar no </span>WhatsApp")}<a class="bt bt--vidro" href="tel:+551123663815">{ico("tel")}<span>Ligar</span></a></div>
     </div>
-    <p class="fala2" data-de=".2" data-ate=".46" aria-hidden="true">Tudo no lugar certo.</p>
-    <svg class="linha" aria-hidden="true"><path/><circle class="linha__a" r="26"/><circle class="linha__p" r="5"/></svg>
-    <p class="nome" data-ponto="disj" data-de=".6" data-ate=".73" aria-hidden="true"><b>Disjuntor</b>Desliga a energia quando há um problema.</p>
-    <p class="nome" data-ponto="cont" data-de=".73" data-ate=".86" aria-hidden="true"><b>Contator</b>Liga e desliga cada bomba.</p>
-    <p class="nome" data-ponto="rele" data-de=".86" data-ate="2" aria-hidden="true"><b>Relé de proteção</b>Evita que o motor queime.</p>
-    <a class="role" href="#precisa" data-de="-1" data-ate=".06"><span>Role e veja por dentro</span>{ico("baixo")}</a>
+    <div class="filme__pe"><button type="button" class="pausa" aria-pressed="false" aria-label="Pausar a animação"><i></i></button><a class="role" href="#precisa"><span>Escolha o seu painel</span>{ico("baixo")}</a></div>
   </div>
 </section>
 

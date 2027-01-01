@@ -10,12 +10,15 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const a = e.target; a.classList.add('viu'); setTimeout(() => a.classList.add('fim'), 1500); io.unobserve(a); } }), { threshold: .12 });
   $$('[data-v]').forEach(e => { e.style.setProperty('--d', [...e.parentElement.children].filter(x => x.matches('[data-v]')).indexOf(e) * .1 + 's'); io.observe(e); }); $$('.passo').forEach(e => io.observe(e));
 
-  /* ---------- filme: o painel acende sozinho e abre com a rolagem ---------- */
+  /* ---------- filme: o painel acende, abre e mostra as peças sozinho, em uma tela só ---------- */
   const filme = $('.filme'), tela = $('.filme canvas'), cx = tela.getContext('2d'), base = $('.filme__base');
   const vert = innerWidth / innerHeight < .95, TIPO = vert ? 'cel' : 'pc', INFO = window.FILME[TIPO], N = INFO.n, INTRO = INFO.intro, FW = INFO.w, FH = INFO.h;
   base.src = `assets/filme/capa-${TIPO}.webp`; if (vert) { base.width = FW; base.height = FH; }
-  const falas = $$('.filme [data-de]').map(e => ({ e, de: +e.dataset.de, ate: +e.dataset.ate, on: null })), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
-  let alvo = 0, atual = 0, intro = 0, desenhado = -1, mapa = null, perto = true, ultimo = 0, topoF = 0, curso = 1, larg = 0, CW = 0, CH = 0, ligado = null;
+  const textos = Object.fromEntries($$('.txt').map(e => [e.dataset.f, e])), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
+  let intro = 0, desenhado = -1, mapa = null, perto = true, ultimo = 0, larg = 0, CW = 0, CH = 0, pausado = false, relogio = 0, fala = 'inicio', fAntes = 0, ini = null, trocou = 0;
+  /* roteiro: [segundos, abertura de 0 a 1 no fim do trecho, texto na tela] */
+  const ROTEIRO = [[5, 0, 'inicio'], [3.2, .62, 'ordem'], [3.6, .7, 'disj'], [3.6, .84, 'cont'], [3.6, 1, 'rele'], [3, 0, 'inicio']], VOLTA = ROTEIRO.reduce((a, r) => a + r[0], 0);
+  const momento = t => { let de = 0; for (const [d, ate, txt] of ROTEIRO) { if (t < d) { const k = t / d, s = k * k * (3 - 2 * k); return [de + (ate - de) * s, txt]; } t -= d; de = ate; } return [0, 'inicio']; };
 
   /* Quadros: o arquivo fica guardado comprimido; só os vizinhos do ponto atual ficam abertos na memória.
      A descompactação acontece fora da rolagem (createImageBitmap), que é o que evita o engasgo no celular. */
@@ -42,35 +45,53 @@
   const vizinho = i => { for (let d = 0; d < N; d++) { if (bmp.has(i - d)) return bmp.get(i - d); if (bmp.has(i + d)) return bmp.get(i + d); } };
 
   const tamanho = () => {
-    topoF = filme.offsetTop; curso = Math.max(1, filme.offsetHeight - innerHeight);
     if (larg === innerWidth && Math.abs(tela.clientHeight - CH) < 2) return;   // a barra do navegador do celular não conta
-    larg = innerWidth; CW = tela.clientWidth; CH = tela.clientHeight; const d = Math.min(devicePixelRatio || 1, 2, (vert ? 900 : 2560) / CW); tela.width = CW * d; tela.height = CH * d; desenhado = -1; ligado = null;
+    larg = innerWidth; CW = tela.clientWidth; CH = tela.clientHeight; const d = Math.min(devicePixelRatio || 1, 2, (vert ? 900 : 2560) / CW); tela.width = CW * d; tela.height = CH * d; desenhado = -1; ini = null;
   };
-  const desenha = f => {
-    const W = tela.width, H = tela.height, e = Math.max(W / FW, H / FH), p = vert ? .5 : .78 + (.5 - .78) * lim((f - INTRO) / (N - INTRO) * 1.8);
-    const x = (W - FW * e) * p, y = (H - FH * e) * (vert ? .5 : .28), k = CW / W; mapa = { x: x * k, y: y * k, w: FW * e * k, h: FH * e * k };
-    const m = vizinho(Math.round(f)); if (!m) return false; cx.drawImage(m, x, y, FW * e, FH * e); return true;
+  const desenha = (f, a) => {
+    const W = tela.width, H = tela.height, e = Math.max(W / FW, H / FH), lado = vert ? 0 : lim(a / .5), sv = lado * lado * (3 - 2 * lado);
+    const x = (W - FW * e) * (vert ? .5 : .78 - .28 * sv) + W * .235 * sv, y = (H - FH * e) * (vert ? .5 : .28), k = CW / W; mapa = { x: x * k, y: y * k, w: FW * e * k, h: FH * e * k };
+    const m = vizinho(Math.round(f)); if (!m) return false; if (x > 0) { cx.fillStyle = '#010a12'; cx.fillRect(0, 0, x + 1, H); } cx.drawImage(m, x, y, FW * e, FH * e); return true;
   };
-  let ini = null;
   const quadro = t => {
     requestAnimationFrame(quadro); const dt = Math.min(.05, (t - ultimo) / 1000); ultimo = t; if (!perto) return;
-    alvo = lim((scrollY - topoF) / curso); const antes = atual; atual += (alvo - atual) * (1 - Math.exp(-dt * (vert ? 20 : 11))); if (Math.abs(alvo - atual) < .0006) atual = alvo;
-    if (atual !== antes) sentido = atual > antes ? 1 : -1;
     if (intro < 1 && bmp.size && arq[INTRO - 1]) intro = lim(intro + dt / 1.5);
-    const f = atual > .02 || intro >= 1 ? INTRO - 1 + lim((atual - .05) / .9) * (N - INTRO) : intro * (INTRO - 1), q = vert ? Math.round(f) : Math.round(f * 4) / 4;
-    prepara(Math.round(f)); if (q !== desenhado && desenha(f)) desenhado = q;
-    falas.forEach(o => { const on = atual > o.de && atual <= o.ate; if (on !== o.on) { o.on = on; o.e.classList.toggle('on', on); } });
-    const n = falas.find(o => o.on && o.e.dataset.ponto), c = n && mapa && (INFO.pontos[Math.round(f)] || {})[n.e.dataset.ponto];
-    if (n !== ligado) { ligado = n; svg.classList.toggle('on', !!c); if (n) { const b = n.e; ini = vert ? [b.offsetLeft + 46, b.offsetTop + b.offsetHeight] : [b.offsetLeft + b.offsetWidth, b.offsetTop + 46]; } }
+    else if (intro >= 1 && !pausado && (relogio < ROTEIRO[0][0] - .1 || arq.filter(Boolean).length > N * .9)) relogio = (relogio + dt) % VOLTA;   // só abre a porta quando as imagens chegaram
+    const [a, txt] = momento(relogio), f = intro < 1 ? intro * (INTRO - 1) : INTRO - 1 + a * (N - INTRO), q = vert ? Math.round(f) : Math.round(f * 4) / 4;
+    if (Math.abs(f - fAntes) > .001) sentido = f > fAntes ? 1 : -1; fAntes = f;
+    prepara(Math.round(f)); if (q !== desenhado && desenha(f, a)) desenhado = q;
+    if (txt !== fala) {
+      textos[fala].classList.remove('on'); textos[txt].classList.add('on'); fala = txt; filme.classList.toggle('passeio', txt !== 'inicio');
+      svg.classList.toggle('on', txt in INFO.pontos[0]); trocou = t;
+    }
+    const c = mapa && INFO.pontos[Math.round(f)][fala];
     if (c) {
-      const a = mapa.x + c[0] * mapa.w, b = mapa.y + c[1] * mapa.h, dx = a - ini[0], dy = b - ini[1], L = Math.hypot(dx, dy) || 1;
-      traco.setAttribute('d', `M${ini} L${a - dx / L * 26} ${b - dy / L * 26}`); aro.setAttribute('cx', a); aro.setAttribute('cy', b); ponto.setAttribute('cx', ini[0]); ponto.setAttribute('cy', ini[1]);
+      if (!ini || t - trocou < 1400) { const b = $('b', textos[fala]).getBoundingClientRect(), o = tela.getBoundingClientRect(), pp = $('p', textos[fala]).getBoundingClientRect(); ini = vert ? [b.left - o.left + 24, pp.bottom - o.top + 12] : [b.right - o.left + 18, textos[fala].getBoundingClientRect().top - o.top + b.height / 2]; }
+      const A = mapa.x + c[0] * mapa.w, B = mapa.y + c[1] * mapa.h, dx = A - ini[0], dy = B - ini[1], L = Math.hypot(dx, dy) || 1;
+      traco.setAttribute('d', `M${ini} L${A - dx / L * 26} ${B - dy / L * 26}`); aro.setAttribute('cx', A); aro.setAttribute('cy', B); ponto.setAttribute('cx', ini[0]); ponto.setAttribute('cy', ini[1]);
     }
   };
-  falas.forEach(o => o.e.classList.toggle('on', o.de < 0));
+  const pausa = $('.pausa'); pausa.addEventListener('click', () => { pausado = !pausado; pausa.setAttribute('aria-pressed', pausado); pausa.setAttribute('aria-label', pausado ? 'Continuar a animação' : 'Pausar a animação'); });
+
+  /* um gesto de rolagem na abertura leva direto para a seção de baixo */
+  const desce = $('#precisa'), vai = y => scrollTo({ top: y, behavior: calmo ? 'auto' : 'smooth' }); let indo = 0;
+  filme.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.deltaY <= 0 || scrollY >= desce.offsetTop - 4) return; e.preventDefault();
+    if (performance.now() - indo > 900) { indo = performance.now(); vai(desce.offsetTop); }
+  }, { passive: false });
+  { let y0 = 0, toca = false, esp, destino = null, quando = 0;   // no celular o dedo manda; ao soltar, a página completa o caminho
+    const assenta = () => { clearTimeout(esp); esp = setTimeout(() => {
+      const y = scrollY, fim = desce.offsetTop; if (toca) return;
+      if (destino !== null) { if (Math.abs(y - destino) < 6 || performance.now() - quando > 1500) destino = null; else assenta(); return; }   // ainda indo: não interfere
+      if (y < 24 || y > fim - 6) return; destino = y > y0 ? fim : 0; quando = performance.now(); vai(destino);
+    }, 110); };
+    addEventListener('touchstart', () => { toca = true; destino = null; y0 = scrollY; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { toca = false; if (scrollY < desce.offsetTop) assenta(); }, { passive: true }));
+    if (matchMedia('(pointer: coarse)').matches) addEventListener('scroll', () => { if (!toca && scrollY < desce.offsetTop) assenta(); }, { passive: true }); }
+
   if (!calmo) {
-    tamanho(); addEventListener('resize', tamanho); addEventListener('load', tamanho); requestAnimationFrame(quadro);
-    new IntersectionObserver(es => { perto = es[0].isIntersecting; if (!perto) { bmp.forEach((b, i) => { if (i % FIXO) { b.close(); bmp.delete(i); } }); } }, { rootMargin: '30% 0px' }).observe(filme);
+    tamanho(); addEventListener('resize', tamanho); document.fonts.ready.then(() => { ini = null; }); requestAnimationFrame(quadro);
+    new IntersectionObserver(es => { perto = es[0].isIntersecting; if (!perto) { bmp.forEach((b, i) => { if (i % FIXO) { b.close(); bmp.delete(i); } }); } }, { threshold: 0 }).observe(filme);
     (async () => {
       await Promise.all([...Array(INTRO).keys()].map(baixa));
       const resto = [...Array(N - INTRO).keys()].map(i => i + INTRO), ordem = [...resto.filter(i => i % FIXO === 0), ...resto.filter(i => i % FIXO === 3), ...resto.filter(i => i % 3)];
@@ -157,7 +178,7 @@
 
   /* ---------- topo ---------- */
   const topo = $('.topo'); let pede = false;
-  const rola = () => { pede = false; topo.classList.toggle('cheio', scrollY > filme.offsetHeight - innerHeight * 1.1 || (calmo && scrollY > 60)); };
+  const rola = () => { pede = false; topo.classList.toggle('cheio', scrollY > 60); };
   addEventListener('scroll', () => { if (!pede) { pede = true; requestAnimationFrame(rola); } }, { passive: true }); rola();
   const ficha = $('.fichad'); if (innerWidth <= 640) ficha.open = false;
 
