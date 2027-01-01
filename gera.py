@@ -7,7 +7,7 @@ def zap(t,msg='',cls=''):
     return f'<a class="bt bt--zap {cls}"{m} href="{W}"><span class="bt__zap">{ico("wa")}</span><span>{t}</span></a>'
 # id, nome, foto, alt, título, frase, rótulo, itens, painel(w,h,alt), nome técnico, mensagem
 U=[
-('bomba','Bomba de água','Duas bombas de água azuis','Painel para bomba de água','Liga e desliga as bombas. Troca uma pela outra para não cansar o motor. E protege contra falta de fase e sobrecarga.','Serve para',['Prédio','Poço','Cisterna'],('painel-bomba-aberto',1100,797),'comando de motobombas com revezamento automático.','Olá! Vim pelo site. Preciso de um painel para bomba de água.'),
+('bomba','Bomba de água','Duas bombas de água azuis','Painel para bomba de água','Liga e desliga as bombas. Reveza as bombas, para nenhuma ficar muito tempo parada e travar. Protege contra falta de fase e sobrecarga.','Serve para',['Prédio','Poço','Cisterna'],('painel-bomba-aberto',1100,797),'comando de motobombas com revezamento automático.','Olá! Vim pelo site. Preciso de um painel para bomba de água.'),
 ('maquina','Máquina da fábrica','Máquina de plástico com funil de grãos','Painel para máquina','Liga o motor aos poucos. Isso poupa a máquina e a rede elétrica. Também pode controlar a velocidade.','Toque na sua máquina',['Extrusora','Aglutinador','Picotador','Moinho','Misturador','Prensa','Esteira','Compressor','Ventilador','Exaustor','Outra'],('painel-inversor',1100,747),'partida estrela-triângulo ou inversor de frequência.','Olá! Vim pelo site. Preciso de um painel para máquina.'),
 ('incendio','Bomba de incêndio','Bomba de incêndio vermelha com tubos vermelhos','Painel para bomba de incêndio','Liga a bomba de incêndio na hora da emergência. Funciona no automático e no manual.','Serve para',['Prédio','Fábrica','Sistema antigo'],('painel-incendio',798,1100),'comando de bomba de incêndio, com bomba jockey auxiliar.','Olá! Vim pelo site. Preciso de um painel para bomba de incêndio.'),
 ('irrigacao','Irrigação','Irrigação jogando água na plantação','Painel para irrigação','Liga a bomba que leva água para a plantação. Pode ser no automático ou no manual.','Serve para',['Bomba de irrigação','Poço'],('painel-estrela-triangulo',1100,859),'partida de motobomba, manual ou automática.','Olá! Vim pelo site. Preciso de um painel para irrigação.'),
@@ -34,7 +34,7 @@ for k,(i,n,alt,tit,fr,rot,its,(p,w,h),tec,msg) in enumerate(U):
       </article>'''
 serv=''.join(f'<li><a class="pe__k" data-wa="{u[9]}" href="{W}">{u[1]}</a></li>' for u in U)+f'<li><a class="pe__k" data-wa="Olá! Vim pelo site. Quero reformar um painel elétrico. Vou mandar uma foto." href="{W}">Reforma de painel</a></li>'
 letras=''.join('<span aria-hidden="true"> </span>' if c==' ' else f'<span aria-hidden="true" style="--l:{k}">{c}</span>' for k,c in enumerate('Pain Bras'))
-F=[('visor',64.4,14.3,'Visor','Mostra a voltagem que chega no painel.'),
+F=[('visor',64.4,14.3,'Visor','Mostra a tensão que chega no painel.'),
 ('amarela',36,23.3,'Luz amarela','Atenção: a bomba fez força demais e teve sobrecarga.'),
 ('verde',56.6,36.5,'Luz verde','A bomba está ligada e trabalhando.'),
 ('chave',88.9,45.4,'Chave preta','Escolhe entre automático, desligado e manual.'),

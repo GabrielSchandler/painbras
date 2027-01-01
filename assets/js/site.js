@@ -14,46 +14,70 @@
   const filme = $('.filme'), tela = $('.filme canvas'), cx = tela.getContext('2d'), base = $('.filme__base');
   const vert = innerWidth / innerHeight < .95, TIPO = vert ? 'cel' : 'pc', INFO = window.FILME[TIPO], N = INFO.n, INTRO = INFO.intro, FW = INFO.w, FH = INFO.h;
   base.src = `assets/filme/capa-${TIPO}.webp`; if (vert) { base.width = FW; base.height = FH; }
-  const qs = new Array(N), falas = $$('.filme [data-de]'), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
-  let alvo = 0, atual = 0, intro = 0, desenhado = -1, mapa = null, vivo = true;
-  const carrega = i => new Promise(r => { if (qs[i]) return r(); const m = new Image(); m.decoding = 'async'; if (i >= INTRO) m.fetchPriority = 'low'; m.onload = () => { qs[i] = m; r(); }; m.onerror = r; m.src = `assets/filme/${TIPO}/${String(i).padStart(3, '0')}.webp`; });
-  const perto = i => { for (let d = 0; d < N; d++) { if (qs[i - d]) return qs[i - d]; if (qs[i + d]) return qs[i + d]; } };
-  const tamanho = () => { const d = Math.min(devicePixelRatio || 1, 2); tela.width = tela.clientWidth * d; tela.height = tela.clientHeight * d; desenhado = -1; };
-  const desenha = f => {
-    const m = perto(Math.round(f)); if (!m) return;
-    const W = tela.width, H = tela.height, e = Math.max(W / FW, H / FH), p = vert ? .5 : .78 + (.5 - .78) * lim((f - INTRO) / (N - INTRO) * 1.8);
-    const x = (W - FW * e) * p, y = (H - FH * e) * (vert ? .5 : .28); cx.drawImage(m, x, y, FW * e, FH * e);
-    const k = tela.clientWidth / W; mapa = { x: x * k, y: y * k, w: FW * e * k, h: FH * e * k };
+  const falas = $$('.filme [data-de]').map(e => ({ e, de: +e.dataset.de, ate: +e.dataset.ate, on: null })), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
+  let alvo = 0, atual = 0, intro = 0, desenhado = -1, mapa = null, perto = true, ultimo = 0, topoF = 0, curso = 1, larg = 0, CW = 0, CH = 0, ligado = null;
+
+  /* Quadros: o arquivo fica guardado comprimido; só os vizinhos do ponto atual ficam abertos na memória.
+     A descompactação acontece fora da rolagem (createImageBitmap), que é o que evita o engasgo no celular. */
+  const arq = new Array(N), bmp = new Map(), abrindo = new Set(), FRENTE = vert ? 9 : 10, TRAS = vert ? 5 : 6, FIXO = 6;
+  const nome = i => `assets/filme/${TIPO}/${String(i).padStart(3, '0')}.webp`;
+  const baixa = async i => {
+    if (arq[i]) return;
+    if (location.protocol !== 'file:') try { const r = await fetch(nome(i), { priority: i < INTRO ? 'auto' : 'low' }); if (r.ok) { arq[i] = await r.blob(); return; } } catch (_) { /* tenta como imagem */ }
+    await new Promise(r => { const m = new Image(); m.onload = () => { arq[i] = m; r(); }; m.onerror = r; m.src = nome(i); });
   };
-  const quadro = () => {
-    if (!vivo) return; requestAnimationFrame(quadro);
-    const r = filme.getBoundingClientRect(); if (r.bottom < 0) return;
-    alvo = lim(-r.top / (r.height - innerHeight)); atual += (alvo - atual) * .14; if (Math.abs(alvo - atual) < .0004) atual = alvo;
-    if (intro < 1 && qs[INTRO - 1]) intro = lim(intro + 1 / 90);
-    const f = atual > .02 || intro >= 1 ? INTRO - 1 + lim((atual - .06) / .9) * (N - INTRO) : intro * (INTRO - 1);
-    if (Math.abs(f - desenhado) > .2) { desenha(f); desenhado = f; }
-    falas.forEach(e => e.classList.toggle('on', atual > +e.dataset.de && atual <= +e.dataset.ate));
-    const n = $('.nome.on'), c = n && (INFO.pontos[Math.round(f)] || {})[n.dataset.ponto];
-    svg.classList.toggle('on', !!c);
-    if (c && mapa) {
-      const a = mapa.x + c[0] * mapa.w, b = mapa.y + c[1] * mapa.h, q = n.getBoundingClientRect(), s = filme.firstElementChild.getBoundingClientRect(), ini = vert ? [q.left + 46, q.bottom - s.top] : [q.right, q.top - s.top + 46];
-      const dx = a - ini[0], dy = b - ini[1], L = Math.hypot(dx, dy) || 1;
+  const fica = (i, c) => i % FIXO === 0 || (i >= c - TRAS - 2 && i <= c + FRENTE + 2);
+  const abre1 = i => {
+    if (i < 0 || i >= N || !arq[i] || bmp.has(i) || abrindo.has(i)) return false; abrindo.add(i);
+    createImageBitmap(arq[i]).then(b => { bmp.set(i, b); if (Math.abs(i - desenhado) < FIXO) desenhado = -1; }, () => {}).finally(() => { abrindo.delete(i); });
+    return true;
+  };
+  let sentido = 1;
+  const prepara = c => {
+    const teto = vert ? 2 : 3;
+    for (let d = 0; d <= FRENTE && abrindo.size < teto; d++) { abre1(c + d * sentido); if (d && d <= TRAS && abrindo.size < teto) abre1(c - d * sentido); }
+    for (let i = 0; i < N && abrindo.size < 1; i += FIXO) abre1(i);
+    if (bmp.size > FRENTE + TRAS + N / FIXO + 6) bmp.forEach((b, i) => { if (!fica(i, c)) { b.close(); bmp.delete(i); } });
+  };
+  const vizinho = i => { for (let d = 0; d < N; d++) { if (bmp.has(i - d)) return bmp.get(i - d); if (bmp.has(i + d)) return bmp.get(i + d); } };
+
+  const tamanho = () => {
+    topoF = filme.offsetTop; curso = Math.max(1, filme.offsetHeight - innerHeight);
+    if (larg === innerWidth && Math.abs(tela.clientHeight - CH) < 2) return;   // a barra do navegador do celular não conta
+    larg = innerWidth; CW = tela.clientWidth; CH = tela.clientHeight; const d = Math.min(devicePixelRatio || 1, 2, (vert ? 900 : 2560) / CW); tela.width = CW * d; tela.height = CH * d; desenhado = -1; ligado = null;
+  };
+  const desenha = f => {
+    const W = tela.width, H = tela.height, e = Math.max(W / FW, H / FH), p = vert ? .5 : .78 + (.5 - .78) * lim((f - INTRO) / (N - INTRO) * 1.8);
+    const x = (W - FW * e) * p, y = (H - FH * e) * (vert ? .5 : .28), k = CW / W; mapa = { x: x * k, y: y * k, w: FW * e * k, h: FH * e * k };
+    const m = vizinho(Math.round(f)); if (!m) return false; cx.drawImage(m, x, y, FW * e, FH * e); return true;
+  };
+  let ini = null;
+  const quadro = t => {
+    requestAnimationFrame(quadro); const dt = Math.min(.05, (t - ultimo) / 1000); ultimo = t; if (!perto) return;
+    alvo = lim((scrollY - topoF) / curso); const antes = atual; atual += (alvo - atual) * (1 - Math.exp(-dt * (vert ? 20 : 11))); if (Math.abs(alvo - atual) < .0006) atual = alvo;
+    if (atual !== antes) sentido = atual > antes ? 1 : -1;
+    if (intro < 1 && bmp.size && arq[INTRO - 1]) intro = lim(intro + dt / 1.5);
+    const f = atual > .02 || intro >= 1 ? INTRO - 1 + lim((atual - .05) / .9) * (N - INTRO) : intro * (INTRO - 1), q = vert ? Math.round(f) : Math.round(f * 4) / 4;
+    prepara(Math.round(f)); if (q !== desenhado && desenha(f)) desenhado = q;
+    falas.forEach(o => { const on = atual > o.de && atual <= o.ate; if (on !== o.on) { o.on = on; o.e.classList.toggle('on', on); } });
+    const n = falas.find(o => o.on && o.e.dataset.ponto), c = n && mapa && (INFO.pontos[Math.round(f)] || {})[n.e.dataset.ponto];
+    if (n !== ligado) { ligado = n; svg.classList.toggle('on', !!c); if (n) { const b = n.e; ini = vert ? [b.offsetLeft + 46, b.offsetTop + b.offsetHeight] : [b.offsetLeft + b.offsetWidth, b.offsetTop + 46]; } }
+    if (c) {
+      const a = mapa.x + c[0] * mapa.w, b = mapa.y + c[1] * mapa.h, dx = a - ini[0], dy = b - ini[1], L = Math.hypot(dx, dy) || 1;
       traco.setAttribute('d', `M${ini} L${a - dx / L * 26} ${b - dy / L * 26}`); aro.setAttribute('cx', a); aro.setAttribute('cy', b); ponto.setAttribute('cx', ini[0]); ponto.setAttribute('cy', ini[1]);
     }
   };
-  if (calmo) { vivo = false; falas.forEach(e => e.classList.toggle('on', +e.dataset.de < 0)); }
-  else {
-    tamanho(); addEventListener('resize', tamanho); falas.forEach(e => e.classList.toggle('on', +e.dataset.de < 0)); requestAnimationFrame(quadro);
+  falas.forEach(o => o.e.classList.toggle('on', o.de < 0));
+  if (!calmo) {
+    tamanho(); addEventListener('resize', tamanho); addEventListener('load', tamanho); requestAnimationFrame(quadro);
+    new IntersectionObserver(es => { perto = es[0].isIntersecting; if (!perto) { bmp.forEach((b, i) => { if (i % FIXO) { b.close(); bmp.delete(i); } }); } }, { rootMargin: '30% 0px' }).observe(filme);
     (async () => {
-      await Promise.all([...Array(INTRO).keys()].map(carrega));
-      const resto = [...Array(N - INTRO).keys()].map(i => i + INTRO), ordem = [...resto.filter(i => i % 4 === 0), ...resto.filter(i => i % 4 === 2), ...resto.filter(i => i % 2)];
+      await Promise.all([...Array(INTRO).keys()].map(baixa));
+      const resto = [...Array(N - INTRO).keys()].map(i => i + INTRO), ordem = [...resto.filter(i => i % FIXO === 0), ...resto.filter(i => i % FIXO === 3), ...resto.filter(i => i % 3)];
       if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
       $$('.peca img, .mini__f img').forEach(i => { i.loading = 'eager'; });   // painéis e fotos da escolha antes do resto do filme
       await Promise.all($$('.peca img, .mini__f img').map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
-      for (let i = 0; i < ordem.length; i += 6) {
-        while (filme.getBoundingClientRect().bottom < 0) await new Promise(r => setTimeout(r, 400));
-        await Promise.all(ordem.slice(i, i + 6).map(carrega)); desenhado = -1;
-      }
+      for (let i = 0; i < ordem.length; i += 6) { while (!perto) await new Promise(r => setTimeout(r, 400)); await Promise.all(ordem.slice(i, i + 6).map(baixa)); }
     })();
   }
 
