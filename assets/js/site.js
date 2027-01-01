@@ -16,7 +16,7 @@
   base.src = `assets/filme/capa-${TIPO}.webp`; if (vert) { base.width = FW; base.height = FH; }
   const qs = new Array(N), falas = $$('.filme [data-de]'), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
   let alvo = 0, atual = 0, intro = 0, desenhado = -1, mapa = null, vivo = true;
-  const carrega = i => new Promise(r => { if (qs[i]) return r(); const m = new Image(); m.decoding = 'async'; m.onload = () => { qs[i] = m; r(); }; m.onerror = r; m.src = `assets/filme/${TIPO}/${String(i).padStart(3, '0')}.webp`; });
+  const carrega = i => new Promise(r => { if (qs[i]) return r(); const m = new Image(); m.decoding = 'async'; if (i >= INTRO) m.fetchPriority = 'low'; m.onload = () => { qs[i] = m; r(); }; m.onerror = r; m.src = `assets/filme/${TIPO}/${String(i).padStart(3, '0')}.webp`; });
   const perto = i => { for (let d = 0; d < N; d++) { if (qs[i - d]) return qs[i - d]; if (qs[i + d]) return qs[i + d]; } };
   const tamanho = () => { const d = Math.min(devicePixelRatio || 1, 2); tela.width = tela.clientWidth * d; tela.height = tela.clientHeight * d; desenhado = -1; };
   const desenha = f => {
@@ -47,7 +47,13 @@
     (async () => {
       await Promise.all([...Array(INTRO).keys()].map(carrega));
       const resto = [...Array(N - INTRO).keys()].map(i => i + INTRO), ordem = [...resto.filter(i => i % 4 === 0), ...resto.filter(i => i % 4 === 2), ...resto.filter(i => i % 2)];
-      for (let i = 0; i < ordem.length; i += 8) { await Promise.all(ordem.slice(i, i + 8).map(carrega)); desenhado = -1; }
+      if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
+      $$('.peca img, .mini__f img').forEach(i => { i.loading = 'eager'; });   // painéis e fotos da escolha antes do resto do filme
+      await Promise.all($$('.peca img, .mini__f img').map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+      for (let i = 0; i < ordem.length; i += 6) {
+        while (filme.getBoundingClientRect().bottom < 0) await new Promise(r => setTimeout(r, 400));
+        await Promise.all(ordem.slice(i, i + 6).map(carrega)); desenhado = -1;
+      }
     })();
   }
 

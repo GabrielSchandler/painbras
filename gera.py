@@ -23,7 +23,7 @@ for k,(i,n,alt,tit,fr,rot,its,(p,w,h),tec,msg) in enumerate(U):
     pal+=f'''
       <article class="cena{on}" id="c-{i}" aria-labelledby="t-{i}">
         <div class="cena__bg"><img src="assets/img/uso-{i}.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-{i}.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="lazy"><img class="eco" src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="lazy"></div></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="{'eager' if k==0 else 'lazy'}"><img class="eco" src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="{'eager' if k==0 else 'lazy'}"></div></div>
         <div class="cena__t">
           <h3 id="t-{i}" tabindex="-1">{tit}</h3>
           <p class="cena__f">{fr}</p>
