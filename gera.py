@@ -233,7 +233,7 @@ html=f'''<!doctype html>
       </div>
     </div>
     <p class="pe__s" data-v>Ao comprar da Pain Bras, você ajuda uma criança em situação de vulnerabilidade social.</p>
-    <p class="letreiro" aria-label="Pain Bras">{letras}</p>
+    <p class="letreiro" role="img" aria-label="Pain Bras">{letras}</p>
     <p class="pe__f">© 2026 Pain Bras. As fotos dos painéis são reais. O painel em 3D e as fotos dos locais e das máquinas são ilustrativos.</p>
   </div>
 </footer>
