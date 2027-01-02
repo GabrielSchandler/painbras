@@ -19,11 +19,11 @@ for k,(i,n,alt,tit,fr,rot,its,(p,w,h),tec,msg) in enumerate(U):
     if i=='maquina': L='<div class="maq" role="group" aria-label="Toque na sua máquina">'+''.join(f'<button type="button" class="maq__b" aria-pressed="false">{x}</button>' for x in its)+'</div>'
     else: L='<ul class="serve">'+''.join(f'<li>{ico("ok")}{x}</li>' for x in its)+'</ul>'
     on=' on' if k==0 else ''
-    mini+=f'''<button type="button" class="mini{on}" id="m-{i}" aria-pressed="{'true' if k==0 else 'false'}" aria-controls="c-{i}"><span class="mini__f"><img src="assets/img/uso-{i}.jpg" width="1200" height="900" alt="{alt}" loading="lazy"></span><span class="mini__n">{n}</span></button>'''
+    mini+=f'''<button type="button" class="mini{on}" id="m-{i}" aria-pressed="{'true' if k==0 else 'false'}" aria-controls="c-{i}"><span class="mini__f"><img data-src="assets/img/uso-{i}.jpg" width="1200" height="900" alt="{alt}"></span><span class="mini__n">{n}</span></button>'''
     pal+=f'''
       <article class="cena{on}" id="c-{i}" aria-labelledby="t-{i}">
-        <div class="cena__bg"><img src="assets/img/uso-{i}.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-{i}.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="{'eager' if k==0 else 'lazy'}"><img class="eco" src="assets/img/{p}.webp" width="{w}" height="{h}" alt="" loading="{'eager' if k==0 else 'lazy'}"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-{i}.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-{i}.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/{p}.webp" width="{w}" height="{h}" alt=""><img class="eco" data-src="assets/img/{p}.webp" width="{w}" height="{h}" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-{i}" tabindex="-1">{tit}</h3>
           <p class="cena__f">{fr}</p>
@@ -100,17 +100,20 @@ html=f'''<!doctype html>
 <main>
 <section class="filme" id="inicio" aria-label="Apresentação">
   <div class="filme__tela">
-    <img class="filme__base" src="assets/filme/capa-pc.webp" width="1600" height="900" alt="Painel elétrico da Pain Bras em 3D, com as luzes verdes acesas" fetchpriority="high">
-    <canvas aria-hidden="true"></canvas>
+    <picture><source media="(max-aspect-ratio: 95/100)" srcset="assets/filme/capa-cel.webp"><img class="filme__base" src="assets/filme/capa-pc.webp" width="1920" height="1080" alt="Painel elétrico da Pain Bras, com as luzes verdes acesas" fetchpriority="high"></picture>
+    <video class="filme__v" muted loop playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+    <script>(function(){{var v=document.querySelector('.filme__v');v.muted=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches){{v.removeAttribute('autoplay');return}}v.src='assets/video/abertura-'+(innerWidth/innerHeight<.95?'cel':'pc')+'.mp4';var p=v.play();p&&p.catch(function(){{}})}})();
+    /* as fotos da seção de baixo só disputam a conexão depois que o vídeo começa (ou se a pessoa descer antes) */
+    (function(){{var f=0,v=document.querySelector('.filme__v');function m(){{if(f)return;if(document.readyState==='loading')return document.addEventListener('DOMContentLoaded',m);f=1;document.querySelectorAll('img[data-src]').forEach(function(i){{i.src=i.dataset.src;i.removeAttribute('data-src')}})}}v.addEventListener('playing',m);['scroll','touchstart','keydown'].forEach(function(n){{addEventListener(n,m,{{passive:true,once:true}})}});setTimeout(m,v.src?4000:0)}})()</script>
     <div class="filme__veu" aria-hidden="true"></div>
     <svg class="linha" aria-hidden="true"><path/><circle class="linha__a" r="26"/><circle class="linha__p" r="5"/></svg>
     <div class="fala">
+      <h1>Montamos e reformamos painéis elétricos.</h1>
       <div class="fala__t">
-        <div class="txt on" data-f="inicio"><h1>Montamos e reformamos painéis elétricos.</h1><p>Para bomba de água, máquina, incêndio e irrigação.</p></div>
-        <div class="txt" data-f="ordem" aria-hidden="true"><b>Tudo no lugar certo.</b></div>
-        <div class="txt" data-f="disj" aria-hidden="true"><b>Disjuntor</b><p>Desliga a energia quando há um problema.</p></div>
-        <div class="txt" data-f="cont" aria-hidden="true"><b>Contator</b><p>Liga e desliga cada bomba.</p></div>
-        <div class="txt" data-f="rele" aria-hidden="true"><b>Relé de proteção</b><p>Evita que o motor queime.</p></div>
+        <p class="txt on" data-f="">Para bomba de água, máquina, incêndio e irrigação.</p>
+        <p class="txt" data-f="disj" aria-hidden="true"><b>Disjuntor</b> Desliga a energia quando há um problema.</p>
+        <p class="txt" data-f="cont" aria-hidden="true"><b>Contator</b> Liga e desliga cada bomba.</p>
+        <p class="txt" data-f="rele" aria-hidden="true"><b>Relé de proteção</b> Evita que o motor queime.</p>
       </div>
       <div class="bts">{zap("<span class=so-pc>Falar no </span>WhatsApp")}<a class="bt bt--vidro" href="tel:+551123663815">{ico("tel")}<span>Ligar</span></a></div>
     </div>

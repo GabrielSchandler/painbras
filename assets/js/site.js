@@ -10,68 +10,35 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const a = e.target; a.classList.add('viu'); setTimeout(() => a.classList.add('fim'), 1500); io.unobserve(a); } }), { threshold: .12 });
   $$('[data-v]').forEach(e => { e.style.setProperty('--d', [...e.parentElement.children].filter(x => x.matches('[data-v]')).indexOf(e) * .1 + 's'); io.observe(e); }); $$('.passo').forEach(e => io.observe(e));
 
-  /* ---------- filme: o painel acende, abre e mostra as peças sozinho, em uma tela só ---------- */
-  const filme = $('.filme'), tela = $('.filme canvas'), cx = tela.getContext('2d'), base = $('.filme__base');
-  const vert = innerWidth / innerHeight < .95, TIPO = vert ? 'cel' : 'pc', INFO = window.FILME[TIPO], N = INFO.n, INTRO = INFO.intro, FW = INFO.w, FH = INFO.h;
-  base.src = `assets/filme/capa-${TIPO}.webp`; if (vert) { base.width = FW; base.height = FH; }
+  /* ---------- abertura: vídeo em looping, que toca enquanto carrega; as falas seguem o tempo dele ---------- */
+  const filme = $('.filme'), tela = $('.filme__v'), vert = innerWidth / innerHeight < .95, INFO = window.FILME[vert ? 'cel' : 'pc'];
   const textos = Object.fromEntries($$('.txt').map(e => [e.dataset.f, e])), svg = $('.linha'), traco = $('path', svg), [aro, ponto] = $$('circle', svg);
-  let intro = 0, desenhado = -1, mapa = null, perto = true, ultimo = 0, larg = 0, CW = 0, CH = 0, pausado = false, relogio = 0, fala = 'inicio', fAntes = 0, ini = null, trocou = 0;
-  /* roteiro: [segundos, abertura de 0 a 1 no fim do trecho, texto na tela] */
-  const ROTEIRO = [[5, 0, 'inicio'], [3.2, .62, 'ordem'], [3.6, .7, 'disj'], [3.6, .84, 'cont'], [3.6, 1, 'rele'], [3, 0, 'inicio']], VOLTA = ROTEIRO.reduce((a, r) => a + r[0], 0);
-  const momento = t => { let de = 0; for (const [d, ate, txt] of ROTEIRO) { if (t < d) { const k = t / d, s = k * k * (3 - 2 * k); return [de + (ate - de) * s, txt]; } t -= d; de = ate; } return [0, 'inicio']; };
-
-  /* Quadros: o arquivo fica guardado comprimido; só os vizinhos do ponto atual ficam abertos na memória.
-     A descompactação acontece fora da rolagem (createImageBitmap), que é o que evita o engasgo no celular. */
-  const arq = new Array(N), bmp = new Map(), abrindo = new Set(), FRENTE = vert ? 9 : 10, TRAS = vert ? 5 : 6, FIXO = 6;
-  const nome = i => `assets/filme/${TIPO}/${String(i).padStart(3, '0')}.webp`;
-  const baixa = async i => {
-    if (arq[i]) return;
-    if (location.protocol !== 'file:') try { const r = await fetch(nome(i), { priority: i < INTRO ? 'auto' : 'low' }); if (r.ok) { arq[i] = await r.blob(); return; } } catch (_) { /* tenta como imagem */ }
-    await new Promise(r => { const m = new Image(); m.onload = () => { arq[i] = m; r(); }; m.onerror = r; m.src = nome(i); });
-  };
-  const fica = (i, c) => i % FIXO === 0 || (i >= c - TRAS - 2 && i <= c + FRENTE + 2);
-  const abre1 = i => {
-    if (i < 0 || i >= N || !arq[i] || bmp.has(i) || abrindo.has(i)) return false; abrindo.add(i);
-    createImageBitmap(arq[i]).then(b => { bmp.set(i, b); if (Math.abs(i - desenhado) < FIXO) desenhado = -1; }, () => {}).finally(() => { abrindo.delete(i); });
-    return true;
-  };
-  let sentido = 1;
-  const prepara = c => {
-    const teto = vert ? 2 : 3;
-    for (let d = 0; d <= FRENTE && abrindo.size < teto; d++) { abre1(c + d * sentido); if (d && d <= TRAS && abrindo.size < teto) abre1(c - d * sentido); }
-    for (let i = 0; i < N && abrindo.size < 1; i += FIXO) abre1(i);
-    if (bmp.size > FRENTE + TRAS + N / FIXO + 6) bmp.forEach((b, i) => { if (!fica(i, c)) { b.close(); bmp.delete(i); } });
-  };
-  const vizinho = i => { for (let d = 0; d < N; d++) { if (bmp.has(i - d)) return bmp.get(i - d); if (bmp.has(i + d)) return bmp.get(i + d); } };
-
+  let fala = '', ini = null, trocou = 0, perto = true, pausado = false, mapa = null;
   const tamanho = () => {
-    if (larg === innerWidth && Math.abs(tela.clientHeight - CH) < 2) return;   // a barra do navegador do celular não conta
-    larg = innerWidth; CW = tela.clientWidth; CH = tela.clientHeight; const d = Math.min(devicePixelRatio || 1, 2, (vert ? 900 : 2560) / CW); tela.width = CW * d; tela.height = CH * d; desenhado = -1; ini = null;
+    const W = tela.clientWidth, H = tela.clientHeight, e = Math.max(W / INFO.w, H / INFO.h), w = INFO.w * e, h = INFO.h * e;
+    mapa = { x: (W - w) * (vert ? .5 : .8), y: (H - h) * (vert ? .5 : .28) + tela.offsetTop, w, h }; ini = null;
   };
-  const desenha = (f, a) => {
-    const W = tela.width, H = tela.height, e = Math.max(W / FW, H / FH), lado = vert ? 0 : lim(a / .5), sv = lado * lado * (3 - 2 * lado);
-    const x = (W - FW * e) * (vert ? .5 : .78 - .28 * sv) + W * .235 * sv, y = (H - FH * e) * (vert ? .5 : .28), k = CW / W; mapa = { x: x * k, y: y * k, w: FW * e * k, h: FH * e * k };
-    const m = vizinho(Math.round(f)); if (!m) return false; if (x > 0) { cx.fillStyle = '#010a12'; cx.fillRect(0, 0, x + 1, H); } cx.drawImage(m, x, y, FW * e, FH * e); return true;
-  };
-  const quadro = t => {
-    requestAnimationFrame(quadro); const dt = Math.min(.05, (t - ultimo) / 1000); ultimo = t; if (!perto) return;
-    if (intro < 1 && bmp.size && arq[INTRO - 1]) intro = lim(intro + dt / 1.5);
-    else if (intro >= 1 && !pausado && (relogio < ROTEIRO[0][0] - .1 || arq.filter(Boolean).length > N * .9)) relogio = (relogio + dt) % VOLTA;   // só abre a porta quando as imagens chegaram
-    const [a, txt] = momento(relogio), f = intro < 1 ? intro * (INTRO - 1) : INTRO - 1 + a * (N - INTRO), q = vert ? Math.round(f) : Math.round(f * 4) / 4;
-    if (Math.abs(f - fAntes) > .001) sentido = f > fAntes ? 1 : -1; fAntes = f;
-    prepara(Math.round(f)); if (q !== desenhado && desenha(f, a)) desenhado = q;
-    if (txt !== fala) {
-      textos[fala].classList.remove('on'); textos[txt].classList.add('on'); fala = txt; filme.classList.toggle('passeio', txt !== 'inicio');
-      svg.classList.toggle('on', txt in INFO.pontos[0]); trocou = t;
+  const acompanha = t => {
+    requestAnimationFrame(acompanha); if (!perto || tela.readyState < 2) return;
+    const s = tela.currentTime, f = (INFO.falas.find(x => s >= x[0] && s < x[1]) || [0, 0, ''])[2], c = INFO.pontos[Math.min(INFO.pontos.length - 1, Math.round(s / INFO.passo))];
+    if (f !== fala) { textos[fala].classList.remove('on'); textos[f].classList.add('on'); fala = f; svg.classList.toggle('on', !!f); trocou = t; }
+    if (!f || !c) return;
+    /* a linha contorna o texto: no computador sai reta até passar do título; no celular nasce abaixo da frase */
+    if (!ini || t - trocou < 700) {
+      const e = textos[f], r = $('b', e).getBoundingClientRect(), o = filme.getBoundingClientRect(), h = $('.fala h1').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const fim = g.getBoundingClientRect().bottom;
+      ini = vert ? [r.left - o.left + 12, fim - o.top + 14, 0] : [r.right - o.left + 14, r.top - o.top + r.height / 2, Math.max(h.left + h.width * .99, r.right + 30) - o.left + 12];
     }
-    const c = mapa && INFO.pontos[Math.round(f)][fala];
-    if (c) {
-      if (!ini || t - trocou < 1400) { const b = $('b', textos[fala]).getBoundingClientRect(), o = tela.getBoundingClientRect(), pp = $('p', textos[fala]).getBoundingClientRect(); ini = vert ? [b.left - o.left + 24, pp.bottom - o.top + 12] : [b.right - o.left + 18, textos[fala].getBoundingClientRect().top - o.top + b.height / 2]; }
-      const A = mapa.x + c[0] * mapa.w, B = mapa.y + c[1] * mapa.h, dx = A - ini[0], dy = B - ini[1], L = Math.hypot(dx, dy) || 1;
-      traco.setAttribute('d', `M${ini} L${A - dx / L * 26} ${B - dy / L * 26}`); aro.setAttribute('cx', A); aro.setAttribute('cy', B); ponto.setAttribute('cx', ini[0]); ponto.setAttribute('cy', ini[1]);
-    }
+    const A = mapa.x + c[0] * mapa.w, B = mapa.y + c[1] * mapa.h, qx = vert ? ini[0] : Math.min(ini[2], A - 60), dx = A - qx, dy = B - ini[1], L = Math.hypot(dx, dy) || 1;
+    traco.setAttribute('d', `M${ini[0]} ${ini[1]} ${vert ? '' : `H${qx}`} L${A - dx / L * 26} ${B - dy / L * 26}`); aro.setAttribute('cx', A); aro.setAttribute('cy', B); ponto.setAttribute('cx', ini[0]); ponto.setAttribute('cy', ini[1]);
   };
-  const pausa = $('.pausa'); pausa.addEventListener('click', () => { pausado = !pausado; pausa.setAttribute('aria-pressed', pausado); pausa.setAttribute('aria-label', pausado ? 'Continuar a animação' : 'Pausar a animação'); });
+  const toca = () => { if (!pausado && perto && !calmo) { const r = tela.play(); if (r) r.catch(() => {}); } };
+  if (!calmo) {
+    tamanho(); addEventListener('resize', tamanho); document.fonts.ready.then(() => { ini = null; }); requestAnimationFrame(acompanha);
+    new IntersectionObserver(es => { perto = es[0].isIntersecting; if (perto) toca(); else tela.pause(); }).observe(filme);
+    /* celular em economia de bateria não toca sozinho: começa no primeiro toque */
+    ['touchstart', 'click'].forEach(n => addEventListener(n, toca, { passive: true, once: true })); addEventListener('pageshow', toca);
+  }
+  const pausa = $('.pausa'); pausa.addEventListener('click', () => { pausado = !pausado; if (pausado) tela.pause(); else toca(); pausa.setAttribute('aria-pressed', pausado); pausa.setAttribute('aria-label', pausado ? 'Continuar a animação' : 'Pausar a animação'); });
 
   /* um gesto de rolagem na abertura leva direto para a seção de baixo */
   const desce = $('#precisa'), vai = y => scrollTo({ top: y, behavior: calmo ? 'auto' : 'smooth' }); let indo = 0;
@@ -88,19 +55,6 @@
     addEventListener('touchstart', () => { toca = true; destino = null; y0 = scrollY; }, { passive: true });
     ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { toca = false; if (scrollY < desce.offsetTop) assenta(); }, { passive: true }));
     if (matchMedia('(pointer: coarse)').matches) addEventListener('scroll', () => { if (!toca && scrollY < desce.offsetTop) assenta(); }, { passive: true }); }
-
-  if (!calmo) {
-    tamanho(); addEventListener('resize', tamanho); document.fonts.ready.then(() => { ini = null; }); requestAnimationFrame(quadro);
-    new IntersectionObserver(es => { perto = es[0].isIntersecting; if (!perto) { bmp.forEach((b, i) => { if (i % FIXO) { b.close(); bmp.delete(i); } }); } }, { threshold: 0 }).observe(filme);
-    (async () => {
-      await Promise.all([...Array(INTRO).keys()].map(baixa));
-      const resto = [...Array(N - INTRO).keys()].map(i => i + INTRO), ordem = [...resto.filter(i => i % FIXO === 0), ...resto.filter(i => i % FIXO === 3), ...resto.filter(i => i % 3)];
-      if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
-      $$('.peca img, .mini__f img').forEach(i => { i.loading = 'eager'; });   // painéis e fotos da escolha antes do resto do filme
-      await Promise.all($$('.peca img, .mini__f img').map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
-      for (let i = 0; i < ordem.length; i += 6) { while (!perto) await new Promise(r => setTimeout(r, 400)); await Promise.all(ordem.slice(i, i + 6).map(baixa)); }
-    })();
-  }
 
   /* ---------- o que você precisa: nunca troca sozinho ---------- */
   const minis = $$('.mini[aria-controls]'), barraZap = $('.flut'), cena = b => document.getElementById(b.getAttribute('aria-controls'));
@@ -120,7 +74,7 @@
     b.addEventListener('pointerleave', () => clearTimeout(espera));
   });
   /* fundo em vídeo, quando existir o arquivo listado em VIDEOS */
-  if (!calmo) (window.VIDEOS || []).forEach(n => { const i = $(`#c-${n} .cena__bg img`), v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', poster: i.src, src: i.dataset.video }); i.replaceWith(v); });
+  if (!calmo) (window.VIDEOS || []).forEach(n => { const i = $(`#c-${n} .cena__bg img`), v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', poster: i.dataset.src || i.src, src: i.dataset.video }); i.replaceWith(v); });
   const maq = $$('.maq__b');
   maq.forEach(m => m.addEventListener('click', () => {
     maq.forEach(o => o.setAttribute('aria-pressed', o === m));

@@ -50,17 +50,20 @@
 <main>
 <section class="filme" id="inicio" aria-label="Apresentação">
   <div class="filme__tela">
-    <img class="filme__base" src="assets/filme/capa-pc.webp" width="1600" height="900" alt="Painel elétrico da Pain Bras em 3D, com as luzes verdes acesas" fetchpriority="high">
-    <canvas aria-hidden="true"></canvas>
+    <picture><source media="(max-aspect-ratio: 95/100)" srcset="assets/filme/capa-cel.webp"><img class="filme__base" src="assets/filme/capa-pc.webp" width="1920" height="1080" alt="Painel elétrico da Pain Bras, com as luzes verdes acesas" fetchpriority="high"></picture>
+    <video class="filme__v" muted loop playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+    <script>(function(){var v=document.querySelector('.filme__v');v.muted=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');return}v.src='assets/video/abertura-'+(innerWidth/innerHeight<.95?'cel':'pc')+'.mp4';var p=v.play();p&&p.catch(function(){})})();
+    /* as fotos da seção de baixo só disputam a conexão depois que o vídeo começa (ou se a pessoa descer antes) */
+    (function(){var f=0,v=document.querySelector('.filme__v');function m(){if(f)return;if(document.readyState==='loading')return document.addEventListener('DOMContentLoaded',m);f=1;document.querySelectorAll('img[data-src]').forEach(function(i){i.src=i.dataset.src;i.removeAttribute('data-src')})}v.addEventListener('playing',m);['scroll','touchstart','keydown'].forEach(function(n){addEventListener(n,m,{passive:true,once:true})});setTimeout(m,v.src?4000:0)})()</script>
     <div class="filme__veu" aria-hidden="true"></div>
     <svg class="linha" aria-hidden="true"><path/><circle class="linha__a" r="26"/><circle class="linha__p" r="5"/></svg>
     <div class="fala">
+      <h1>Montamos e reformamos painéis elétricos.</h1>
       <div class="fala__t">
-        <div class="txt on" data-f="inicio"><h1>Montamos e reformamos painéis elétricos.</h1><p>Para bomba de água, máquina, incêndio e irrigação.</p></div>
-        <div class="txt" data-f="ordem" aria-hidden="true"><b>Tudo no lugar certo.</b></div>
-        <div class="txt" data-f="disj" aria-hidden="true"><b>Disjuntor</b><p>Desliga a energia quando há um problema.</p></div>
-        <div class="txt" data-f="cont" aria-hidden="true"><b>Contator</b><p>Liga e desliga cada bomba.</p></div>
-        <div class="txt" data-f="rele" aria-hidden="true"><b>Relé de proteção</b><p>Evita que o motor queime.</p></div>
+        <p class="txt on" data-f="">Para bomba de água, máquina, incêndio e irrigação.</p>
+        <p class="txt" data-f="disj" aria-hidden="true"><b>Disjuntor</b> Desliga a energia quando há um problema.</p>
+        <p class="txt" data-f="cont" aria-hidden="true"><b>Contator</b> Liga e desliga cada bomba.</p>
+        <p class="txt" data-f="rele" aria-hidden="true"><b>Relé de proteção</b> Evita que o motor queime.</p>
       </div>
       <div class="bts"><a class="bt bt--zap " data-wa href="https://wa.me/5511964807702"><span class="bt__zap"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg></span><span><span class=so-pc>Falar no </span>WhatsApp</span></a><a class="bt bt--vidro" href="tel:+551123663815"><svg class="ico" aria-hidden="true"><use href="#i-tel"/></svg><span>Ligar</span></a></div>
     </div>
@@ -72,12 +75,12 @@
   <div class="palco">
     <div class="escolha">
       <div class="cab"><h2 data-v>O que você precisa?</h2><p data-v><span class="so-toque">Toque na foto.</span><span class="so-mouse">Passe o mouse na foto.</span></p></div>
-      <div class="minis"><button type="button" class="mini on" id="m-bomba" aria-pressed="true" aria-controls="c-bomba"><span class="mini__f"><img src="assets/img/uso-bomba.jpg" width="1200" height="900" alt="Duas bombas de água azuis" loading="lazy"></span><span class="mini__n">Bomba de água</span></button><button type="button" class="mini" id="m-maquina" aria-pressed="false" aria-controls="c-maquina"><span class="mini__f"><img src="assets/img/uso-maquina.jpg" width="1200" height="900" alt="Máquina de plástico com funil de grãos" loading="lazy"></span><span class="mini__n">Máquina da fábrica</span></button><button type="button" class="mini" id="m-incendio" aria-pressed="false" aria-controls="c-incendio"><span class="mini__f"><img src="assets/img/uso-incendio.jpg" width="1200" height="900" alt="Bomba de incêndio vermelha com tubos vermelhos" loading="lazy"></span><span class="mini__n">Bomba de incêndio</span></button><button type="button" class="mini" id="m-irrigacao" aria-pressed="false" aria-controls="c-irrigacao"><span class="mini__f"><img src="assets/img/uso-irrigacao.jpg" width="1200" height="900" alt="Irrigação jogando água na plantação" loading="lazy"></span><span class="mini__n">Irrigação</span></button><button type="button" class="mini" id="m-elevador" aria-pressed="false" aria-controls="c-elevador"><span class="mini__f"><img src="assets/img/uso-elevador.jpg" width="1200" height="900" alt="Elevador de carga com caixas e grade amarela" loading="lazy"></span><span class="mini__n">Elevador de carga</span></button><button type="button" class="mini" id="m-predio" aria-pressed="false" aria-controls="c-predio"><span class="mini__f"><img src="assets/img/uso-predio.jpg" width="1200" height="900" alt="Prédio com as luzes acesas" loading="lazy"></span><span class="mini__n">Quadro de luz</span></button><a class="mini mini--foto" data-wa="Olá! Vim pelo site. Não sei qual painel eu preciso. Vou mandar uma foto." href="https://wa.me/5511964807702"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg><span class="mini__n">Não sei. <br>Vou mandar foto</span></a></div>
+      <div class="minis"><button type="button" class="mini on" id="m-bomba" aria-pressed="true" aria-controls="c-bomba"><span class="mini__f"><img data-src="assets/img/uso-bomba.jpg" width="1200" height="900" alt="Duas bombas de água azuis"></span><span class="mini__n">Bomba de água</span></button><button type="button" class="mini" id="m-maquina" aria-pressed="false" aria-controls="c-maquina"><span class="mini__f"><img data-src="assets/img/uso-maquina.jpg" width="1200" height="900" alt="Máquina de plástico com funil de grãos"></span><span class="mini__n">Máquina da fábrica</span></button><button type="button" class="mini" id="m-incendio" aria-pressed="false" aria-controls="c-incendio"><span class="mini__f"><img data-src="assets/img/uso-incendio.jpg" width="1200" height="900" alt="Bomba de incêndio vermelha com tubos vermelhos"></span><span class="mini__n">Bomba de incêndio</span></button><button type="button" class="mini" id="m-irrigacao" aria-pressed="false" aria-controls="c-irrigacao"><span class="mini__f"><img data-src="assets/img/uso-irrigacao.jpg" width="1200" height="900" alt="Irrigação jogando água na plantação"></span><span class="mini__n">Irrigação</span></button><button type="button" class="mini" id="m-elevador" aria-pressed="false" aria-controls="c-elevador"><span class="mini__f"><img data-src="assets/img/uso-elevador.jpg" width="1200" height="900" alt="Elevador de carga com caixas e grade amarela"></span><span class="mini__n">Elevador de carga</span></button><button type="button" class="mini" id="m-predio" aria-pressed="false" aria-controls="c-predio"><span class="mini__f"><img data-src="assets/img/uso-predio.jpg" width="1200" height="900" alt="Prédio com as luzes acesas"></span><span class="mini__n">Quadro de luz</span></button><a class="mini mini--foto" data-wa="Olá! Vim pelo site. Não sei qual painel eu preciso. Vou mandar uma foto." href="https://wa.me/5511964807702"><svg class="ico" aria-hidden="true"><use href="#i-foto"/></svg><span class="mini__n">Não sei. <br>Vou mandar foto</span></a></div>
     </div>
     <div class="palco__c">
       <article class="cena on" id="c-bomba" aria-labelledby="t-bomba">
-        <div class="cena__bg"><img src="assets/img/uso-bomba.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-bomba.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-bomba-aberto.webp" width="1100" height="797" alt="" loading="eager"><img class="eco" src="assets/img/painel-bomba-aberto.webp" width="1100" height="797" alt="" loading="eager"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-bomba.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-bomba.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-bomba-aberto.webp" width="1100" height="797" alt=""><img class="eco" data-src="assets/img/painel-bomba-aberto.webp" width="1100" height="797" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-bomba" tabindex="-1">Painel para bomba de água</h3>
           <p class="cena__f">Liga e desliga as bombas. Reveza as bombas, para nenhuma ficar muito tempo parada e travar. Protege contra falta de fase e sobrecarga.</p>
@@ -87,8 +90,8 @@
         </div>
       </article>
       <article class="cena" id="c-maquina" aria-labelledby="t-maquina">
-        <div class="cena__bg"><img src="assets/img/uso-maquina.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-maquina.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-inversor.webp" width="1100" height="747" alt="" loading="lazy"><img class="eco" src="assets/img/painel-inversor.webp" width="1100" height="747" alt="" loading="lazy"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-maquina.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-maquina.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-inversor.webp" width="1100" height="747" alt=""><img class="eco" data-src="assets/img/painel-inversor.webp" width="1100" height="747" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-maquina" tabindex="-1">Painel para máquina</h3>
           <p class="cena__f">Liga o motor aos poucos. Isso poupa a máquina e a rede elétrica. Também pode controlar a velocidade.</p>
@@ -98,8 +101,8 @@
         </div>
       </article>
       <article class="cena" id="c-incendio" aria-labelledby="t-incendio">
-        <div class="cena__bg"><img src="assets/img/uso-incendio.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-incendio.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-incendio.webp" width="798" height="1100" alt="" loading="lazy"><img class="eco" src="assets/img/painel-incendio.webp" width="798" height="1100" alt="" loading="lazy"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-incendio.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-incendio.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-incendio.webp" width="798" height="1100" alt=""><img class="eco" data-src="assets/img/painel-incendio.webp" width="798" height="1100" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-incendio" tabindex="-1">Painel para bomba de incêndio</h3>
           <p class="cena__f">Liga a bomba de incêndio na hora da emergência. Funciona no automático e no manual.</p>
@@ -109,8 +112,8 @@
         </div>
       </article>
       <article class="cena" id="c-irrigacao" aria-labelledby="t-irrigacao">
-        <div class="cena__bg"><img src="assets/img/uso-irrigacao.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-irrigacao.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-estrela-triangulo.webp" width="1100" height="859" alt="" loading="lazy"><img class="eco" src="assets/img/painel-estrela-triangulo.webp" width="1100" height="859" alt="" loading="lazy"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-irrigacao.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-irrigacao.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-estrela-triangulo.webp" width="1100" height="859" alt=""><img class="eco" data-src="assets/img/painel-estrela-triangulo.webp" width="1100" height="859" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-irrigacao" tabindex="-1">Painel para irrigação</h3>
           <p class="cena__f">Liga a bomba que leva água para a plantação. Pode ser no automático ou no manual.</p>
@@ -120,8 +123,8 @@
         </div>
       </article>
       <article class="cena" id="c-elevador" aria-labelledby="t-elevador">
-        <div class="cena__bg"><img src="assets/img/uso-elevador.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-elevador.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-elevador.webp" width="471" height="693" alt="" loading="lazy"><img class="eco" src="assets/img/painel-elevador.webp" width="471" height="693" alt="" loading="lazy"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-elevador.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-elevador.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-elevador.webp" width="471" height="693" alt=""><img class="eco" data-src="assets/img/painel-elevador.webp" width="471" height="693" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-elevador" tabindex="-1">Painel para elevador de carga</h3>
           <p class="cena__f">Controla a subida e a descida da carga. Tem alarme e botão de emergência.</p>
@@ -131,8 +134,8 @@
         </div>
       </article>
       <article class="cena" id="c-predio" aria-labelledby="t-predio">
-        <div class="cena__bg"><img src="assets/img/uso-predio.jpg" width="1200" height="900" alt="" loading="lazy" data-video="assets/video/uso-predio.mp4"></div>
-        <div class="cena__p" aria-hidden="true"><div class="peca"><img src="assets/img/painel-distribuicao.webp" width="552" height="710" alt="" loading="lazy"><img class="eco" src="assets/img/painel-distribuicao.webp" width="552" height="710" alt="" loading="lazy"></div></div>
+        <div class="cena__bg"><img data-src="assets/img/uso-predio.jpg" width="1200" height="900" alt="" data-video="assets/video/uso-predio.mp4"></div>
+        <div class="cena__p" aria-hidden="true"><div class="peca"><img data-src="assets/img/painel-distribuicao.webp" width="552" height="710" alt=""><img class="eco" data-src="assets/img/painel-distribuicao.webp" width="552" height="710" alt=""></div></div>
         <div class="cena__t">
           <h3 id="t-predio" tabindex="-1">Quadro de luz</h3>
           <p class="cena__f">Divide a energia do lugar com segurança e tudo organizado.</p>
